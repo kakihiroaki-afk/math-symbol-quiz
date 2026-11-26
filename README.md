@@ -6,7 +6,7 @@
 
 ## ひらきかた
 
-- **GitHub Pages** — 公開後に `PAGES_URL` を公開URLに置き換えてください。公開されたURLをブラウザーで開きます。
+- **GitHub Pages** — [クイズを開く](https://kakihiroaki-afk.github.io/math-symbol-quiz/)
 - **iPhone** — Safariで開き、「共有」→「ホーム画面に追加」を選びます。ホーム画面から起動し、最初はオンラインで読み込んでください。アプリの保存が済むと、オフラインでも3つのモードで遊べます。
 - **パソコン** — フォルダを静的ホスティングするか、このフォルダで `python -m http.server` を実行して `http://localhost:8000/` を開きます。`index.html` を直接開いても遊べますが、`file://` ではService Workerが制限されることがあります。オフライン動作の確認にはlocalhostまたはHTTPSを使います。
 
