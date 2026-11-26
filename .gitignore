@@ -1,0 +1,12 @@
+/seed.zip
+/codex_*.log
+/codex_*.txt
+/codex_prompt.md
+/publish_prompt.md
+/publish_run.ps1
+/.qa-profile/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~

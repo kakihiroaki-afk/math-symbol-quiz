@@ -1,0 +1,61 @@
+no	symbol	reading	english	note
+1	＋	ぷらす	plus	ひらがなのみ
+2	−	まいなす	minus	ひらがなのみ
+3	×	かける	times	ひらがなのみ
+4	÷	わる	divided by	ひらがなのみ
+5	＝	いこーる	equals	ひらがなのみ
+6	＜	しょうなり	less than	ひらがなのみ
+7	＞	だいなり	greater than	ひらがなのみ
+8	％	ぱーせんと	percent	ひらがなのみ
+9	°	ど	degree	ひらがなのみ
+10	√	るーと	square root	ひらがなのみ
+11	π	ぱい	pi	ひらがなのみ
+12	±	ぷらすまいなす	plus-minus	ひらがなのみ
+13	≦	しょうなりいこーる	less than or equal to	ひらがなのみ
+14	≧	だいなりいこーる	greater than or equal to	ひらがなのみ
+15	≠	のっといこーる	not equal to	ひらがなのみ
+16	∠	かく	angle	ひらがなのみ
+17	⊥	すいちょく	perpendicular	ひらがなのみ
+18	∥	へいこう	parallel	ひらがなのみ
+19	≡	ごうどう	congruent	ひらがなのみ
+20	∽	そうじ	similar to	ひらがなのみ
+21	∴	ゆえに	therefore	ひらがなのみ
+22	∵	なぜならば	because	ひらがなのみ
+23	△	さんかくけい	triangle	ひらがなのみ
+24	∫	いんてぐらる	integral	ひらがなのみ
+25	Σ	しぐま	sigma / summation	ひらがなのみ
+26	∂	らうんど	partial / del	ひらがなのみ
+27	d/dx	でぃーでぃーえっくす	derivative / d by dx	ひらがなのみ
+28	∞	むげんだい	infinity	ひらがなのみ
+29	θ	しーた	theta	ひらがなのみ
+30	Δ	でるた	delta	ひらがなのみ
+31	n!	かいじょう	factorial	ひらがなのみ
+32	|x|	ぜったいち	absolute value	ひらがなのみ
+33	e	いー	e / Euler's number	ひらがなのみ
+34	i	イマジナリーナンバー／きょすう	imaginary unit	カタカナ例外（唯一）。一覧表は「あい／アイ」のまま未変更
+35	lim	りみっと	limit	ひらがなのみ
+36	log	ろぐ	logarithm	ひらがなのみ
+37	sin	さいん	sine	ひらがなのみ
+38	cos	こさいん	cosine	ひらがなのみ
+39	tan	たんじぇんと	tangent	ひらがなのみ
+40	∈	ぞくする	element of	ひらがなのみ
+41	⊂	ぶぶんしゅうごう	subset	ひらがなのみ
+42	∪	ゆにおん	union	ひらがなのみ
+43	∩	せきしゅうごう	intersection	ひらがなのみ
+44	∅	くうしゅうごう	empty set	ひらがなのみ
+45	v⃗	べくとる	vector	ひらがなのみ。記号は矢印付きの v
+46	⇒	ならば	implies	ひらがなのみ
+47	⇔	どうち	if and only if	ひらがなのみ
+48	≈	にあーりーいこーる	approximately equal to	ひらがなのみ
+49	∝	ひれい	proportional to	ひらがなのみ
+50	∏	ぷろだくと	product	ひらがなのみ
+51	ℕ	しぜんすう	natural numbers	ひらがなのみ
+52	ℝ	じっすう	real numbers	ひらがなのみ
+53	∀	ふぉーおーる	for all	ひらがなのみ
+54	∃	えぐじすつ	there exists	ひらがなのみ
+55	∇	なぶら	nabla / del	ひらがなのみ
+56	∬	だぶるいんてぐらる	double integral	ひらがなのみ
+57	∮	しゅうかいせきぶん	contour integral	ひらがなのみ
+58	λ	らむだ	lambda	ひらがなのみ
+59	μ	みゅー	mu	ひらがなのみ
+60	ℏ	えいちばー	h-bar	ひらがなのみ
