@@ -1,15 +1,67 @@
 'use strict';
 
 const symbols = globalThis.MATH_SYMBOLS;
+const examples = globalThis.MATH_EXAMPLES;
+const exampleLabels = {
+  calculation: 'けいさんで つかう',
+  geometry: 'ずけいを かくときに つかう',
+  logic: 'わけや きまりを かくときに つかう',
+  sets: 'なかまを かくときに つかう'
+};
 const levels = ['ぜんぶ', 'しょうがっこう', 'ちゅうがっこう', 'こうこう', 'だいがく'];
 const storageKey = 'math-symbol-quiz-v1';
+const soundKey = 'math-symbol-quiz-sound-v1';
 const app = document.querySelector('#app');
-let level = levels[0];
-try {
-  const saved = localStorage.getItem(storageKey);
-  if (levels.includes(saved)) level = saved;
-} catch {
-  // 端末の設定によって保存できないときも遊べる。
+const savedLevel = loadPreference(storageKey);
+let level = levels.includes(savedLevel) ? savedLevel : levels[0];
+let soundEnabled = loadPreference(soundKey) !== 'off';
+let audioContext;
+
+function loadPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // 端末の設定によって保存できないときも遊べる。
+  }
+}
+
+async function unlockAudio() {
+  const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!soundEnabled || !Audio) return;
+  try {
+    audioContext ??= new Audio();
+    if (audioContext.state !== 'running') await audioContext.resume();
+    return audioContext;
+  } catch {
+    // 音を出せないときは、画面の表示だけで知らせる。
+  }
+}
+
+async function playCorrectSound() {
+  const context = await unlockAudio();
+  if (!context || !soundEnabled) return;
+  const start = context.currentTime + .01;
+  [659.25, 880].forEach((frequency, index) => {
+    const time = start + index * .105;
+    const note = context.createOscillator();
+    const volume = context.createGain();
+    note.frequency.value = frequency;
+    volume.gain.setValueAtTime(0, time);
+    volume.gain.linearRampToValueAtTime(.13, time + .012);
+    volume.gain.exponentialRampToValueAtTime(.001, time + .18);
+    note.connect(volume);
+    volume.connect(context.destination);
+    note.start(time);
+    note.stop(time + .19);
+  });
 }
 
 function element(tag, className, content) {
@@ -74,12 +126,26 @@ function shuffle(items) {
 
 function home() {
   const hero = element('header', 'hero');
+  const tools = element('div', 'home-tools');
+  const sound = button(undefined, 'secondary', () => {
+    soundEnabled = !soundEnabled;
+    savePreference(soundKey, soundEnabled ? 'on' : 'off');
+    paintSound();
+    if (soundEnabled) unlockAudio();
+  });
+  sound.setAttribute('aria-label', 'おと');
+  function paintSound() {
+    sound.textContent = soundEnabled ? 'おと オン' : 'おと オフ';
+    sound.setAttribute('aria-pressed', String(soundEnabled));
+  }
+  paintSound();
+  tools.append(button('きろく', 'secondary', records), sound);
   const decoration = element('div', 'tiles');
   decoration.setAttribute('aria-hidden', 'true');
   ['＋', '√', '∞'].forEach((symbol, index) => {
     decoration.append(element('span', 'tile tone-' + (index + 1), symbol));
   });
-  hero.append(decoration, element('h1', '', 'きごうで あそぼう'),
+  hero.append(tools, decoration, element('h1', '', 'きごうで あそぼう'),
     element('p', '', 'かたちを みて、よみかたを おぼえよう。'));
 
   const filters = element('fieldset', 'filters');
@@ -95,11 +161,7 @@ function home() {
     input.checked = name === level;
     input.addEventListener('change', () => {
       level = name;
-      try {
-        localStorage.setItem(storageKey, level);
-      } catch {
-        // いま選んだ学年は画面内で使える。
-      }
+      savePreference(storageKey, level);
       count.textContent = filtered().length + 'こ';
     });
     label.append(input, element('span', '', name));
@@ -144,6 +206,18 @@ function optionsFor(correct, pool) {
   return shuffle(options);
 }
 
+function showHanamaru(prompt) {
+  const flower = element('span', 'hanamaru');
+  flower.setAttribute('aria-hidden', 'true');
+  for (let turn = 0; turn < 360; turn += 60) {
+    const petal = element('span', 'hanamaru-petal');
+    petal.style.setProperty('--turn', turn + 'deg');
+    flower.append(petal);
+  }
+  prompt.append(flower);
+  setTimeout(() => flower.remove(), 950);
+}
+
 function quiz(readingFirst) {
   const pool = filtered();
   const questions = shuffle(pool).slice(0, 20);
@@ -178,7 +252,12 @@ function quiz(readingFirst) {
         if (answered) return;
         answered = true;
         const right = item === correct;
-        if (right) score++;
+        if (right) {
+          score++;
+          showHanamaru(prompt);
+          playCorrectSound();
+        }
+        recordAnswer(right);
         picks.forEach(({ item: option, pick: control }) => {
           control.setAttribute('aria-disabled', 'true');
           control.tabIndex = -1;
@@ -239,7 +318,11 @@ function cards() {
     front.replaceChildren(element('span', 'card-number', String(item.no)), symbolView(item));
     const english = element('span', 'english', item.english);
     english.lang = 'en';
-    back.replaceChildren(element('span', 'reading', item.reading), english);
+    const [category, example, explanation] = examples[item.no];
+    const usage = element('span', 'usage');
+    usage.append(element('span', 'usage-label', exampleLabels[category]),
+      element('span', 'example', example), element('span', 'example-explanation', explanation));
+    back.replaceChildren(element('span', 'reading', item.reading), usage, english);
     paintFace();
     count.textContent = (index + 1) + 'まいめ ／ ' + deck.length + 'まい';
     const focused = document.activeElement;
@@ -252,6 +335,8 @@ function cards() {
   show(playHeader('めくる たんごちょう'), count, flip, tip, nav);
 }
 
+// Safari でもユーザー操作中に音を出す準備を始める。
+document.addEventListener('click', unlockAudio, { capture: true });
 home();
 
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
