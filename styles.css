@@ -157,37 +157,42 @@ main:has(> .progress) > .play-header { margin-bottom: 0; }
 
 .hanamaru {
   --stamp-red: #c51c32;
-  --stamp-paper: #fffaf6;
-  position: absolute;
+  position: fixed;
   inset: 0;
-  margin: auto;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hanamaru-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 1em;
   height: 1em;
-  font-size: clamp(6.4rem, 17vmin, 8.75rem);
-  pointer-events: none;
+  translate: -50% -50%;
+  font-size: 142vw;
+  opacity: .76;
   animation: stamp-in 150ms ease-out;
 }
 .hanamaru-petal {
   position: absolute;
-  top: 0;
-  left: .31em;
-  width: .38em;
-  height: .48em;
-  border: .048em solid var(--stamp-red);
-  border-radius: 54% 52% 48% 46%;
-  background: var(--stamp-paper);
+  inset: 0;
+  /* 円の外側の弧を切り出し、60度ごとにつなぐ。 */
+  background: radial-gradient(circle at 50% 19%, transparent .155em, var(--stamp-red) .157em .188em, transparent .19em);
+  clip-path: polygon(50% 50%, 21% 0, 79% 0);
+  mask-image: radial-gradient(circle, transparent .26em, #000 .262em);
   transform: rotate(var(--turn));
-  transform-origin: 50% .5em;
 }
-.hanamaru::before, .hanamaru::after {
+.hanamaru-stamp::after {
   content: "";
   position: absolute;
   inset: 0;
   margin: auto;
+  width: .43em;
+  height: .43em;
+  border: .032em solid var(--stamp-red);
   border-radius: 50%;
 }
-.hanamaru::before { width: .55em; height: .55em; background: var(--stamp-paper); z-index: 1; }
-.hanamaru::after { width: .38em; height: .38em; border: .048em solid var(--stamp-red); z-index: 2; }
 @keyframes stamp-in {
   from { transform: scale(.72) rotate(-12deg); }
   to { transform: scale(1); }
@@ -270,5 +275,5 @@ main:has(> .progress) > .play-header { margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card-inner { transition: none; }
-  .hanamaru { animation: none; }
+  .hanamaru-stamp { animation: none; }
 }

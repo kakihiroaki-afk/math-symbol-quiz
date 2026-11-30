@@ -45,22 +45,27 @@ async function unlockAudio() {
   }
 }
 
-async function playCorrectSound() {
+async function playAnswerSound(right) {
   const context = await unlockAudio();
   if (!context || !soundEnabled) return;
   const start = context.currentTime + .01;
-  [659.25, 880].forEach((frequency, index) => {
-    const time = start + index * .105;
+  const frequencies = right ? [659.25, 880] : [175, 130];
+  const spacing = right ? .105 : .12;
+  const peak = right ? .13 : .06;
+  const duration = right ? .19 : .11;
+  frequencies.forEach((frequency, index) => {
+    const time = start + index * spacing;
     const note = context.createOscillator();
     const volume = context.createGain();
+    note.type = right ? 'sine' : 'triangle';
     note.frequency.value = frequency;
     volume.gain.setValueAtTime(0, time);
-    volume.gain.linearRampToValueAtTime(.13, time + .012);
-    volume.gain.exponentialRampToValueAtTime(.001, time + .18);
+    volume.gain.linearRampToValueAtTime(peak, time + .012);
+    volume.gain.exponentialRampToValueAtTime(.001, time + duration - .01);
     note.connect(volume);
     volume.connect(context.destination);
     note.start(time);
-    note.stop(time + .19);
+    note.stop(time + duration);
   });
 }
 
@@ -206,15 +211,17 @@ function optionsFor(correct, pool) {
   return shuffle(options);
 }
 
-function showHanamaru(prompt) {
+function showHanamaru() {
   const flower = element('span', 'hanamaru');
   flower.setAttribute('aria-hidden', 'true');
+  const stamp = element('span', 'hanamaru-stamp');
   for (let turn = 0; turn < 360; turn += 60) {
     const petal = element('span', 'hanamaru-petal');
     petal.style.setProperty('--turn', turn + 'deg');
-    flower.append(petal);
+    stamp.append(petal);
   }
-  prompt.append(flower);
+  flower.append(stamp);
+  app.append(flower);
   setTimeout(() => flower.remove(), 950);
 }
 
@@ -254,9 +261,9 @@ function quiz(readingFirst) {
         const right = item === correct;
         if (right) {
           score++;
-          showHanamaru(prompt);
-          playCorrectSound();
+          showHanamaru();
         }
+        playAnswerSound(right);
         recordAnswer(right);
         picks.forEach(({ item: option, pick: control }) => {
           control.setAttribute('aria-disabled', 'true');
