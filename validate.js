@@ -26,6 +26,22 @@ for (const [no, symbol] of [[27, 'd/dx'], [33, 'e'], [34, 'i'], [45, 'v⃗'], [5
   assert.equal(rows[no - 1].symbol, symbol);
 }
 
+vm.runInNewContext(read('calc-questions.js'), embedded, { filename: 'calc-questions.js' });
+const questions = embedded.CALC_QUESTIONS;
+assert.equal(questions.length, 33);
+assert.equal(new Set(questions.map(question => question.no)).size, questions.length);
+for (const { no, level, prompt, answer, choices } of questions) {
+  const label = `けいさん ${no} 番`;
+  assert.ok(rows.some(row => row.no === no && row.level === level), `${label} の学年`);
+  assert.ok(typeof prompt === 'string' && prompt.trim(), `${label} の問題文`);
+  assert.ok(typeof answer === 'string' && answer.trim(), `${label} の正解`);
+  assert.equal(choices.length, 4, `${label} の選択肢数`);
+  assert.ok(choices.every(choice => typeof choice === 'string' && choice.trim()), `${label} の選択肢`);
+  assert.equal(new Set(choices.map(choice => choice.normalize('NFKC').replace(/\s+/gu, ''))).size, 4,
+    `${label} の選択肢が重複しています`);
+  assert.equal(choices.filter(choice => choice === answer).length, 1, `${label} の正解は1つです`);
+}
+
 function relative(resource) {
   assert.match(resource, /^\.\/(?![./])|^\.\/$/, `相対パスが必要です ${resource}`);
   assert.doesNotMatch(resource, /[:\\?#]|(?:^|\/)\.\.(?:\/|$)/);
@@ -35,10 +51,11 @@ function relative(resource) {
 const html = read('index.html');
 const links = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
 links.forEach(relative);
-for (const required of ['./styles.css', './symbols.js', './app.js', './manifest.webmanifest']) {
+for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './app.js', './manifest.webmanifest']) {
   assert.ok(links.includes(required), `${required} の参照がありません`);
 }
 assert.ok(links.indexOf('./symbols.js') < links.indexOf('./app.js'));
+assert.ok(links.indexOf('./calc-questions.js') < links.indexOf('./app.js'));
 assert.match(html, /rel="apple-touch-icon"/);
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.start_url, './');
@@ -58,6 +75,9 @@ const worker = read('sw.js');
 const assets = vm.runInNewContext(worker + '\nJSON.stringify(ASSETS)', { self: { addEventListener() {} } });
 const cached = JSON.parse(assets);
 cached.forEach(relative);
+for (const resource of [...links, ...cached]) {
+  assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
+}
 const fonts = [...read('styles.css').matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
 for (const required of ['./', './index.html', './symbols.json', ...links, ...fonts, ...manifest.icons.map(icon => icon.src)]) {
   assert.ok(cached.includes(required), `キャッシュ対象に ${required} がありません`);
@@ -73,4 +93,4 @@ for (const file of files) {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。60件の表記・学年、相対パス、オフライン用ファイル、外部参照とPDFの有無を確認しました。');
+console.log('検証成功。記号60件、けいさん33問、相対パス、オフライン用ファイル、外部参照とPDFの有無を確認しました。');

@@ -2,6 +2,7 @@
 
 const symbols = globalThis.MATH_SYMBOLS;
 const examples = globalThis.MATH_EXAMPLES;
+const calcQuestions = globalThis.CALC_QUESTIONS;
 const exampleLabels = {
   calculation: 'けいさんで つかう',
   geometry: 'ずけいを かくときに つかう',
@@ -116,8 +117,8 @@ function show(...nodes) {
   title.focus();
 }
 
-function filtered() {
-  return symbols.filter(item => level === levels[0] || item.level === level);
+function filtered(items = symbols) {
+  return items.filter(item => level === levels[0] || item.level === level);
 }
 
 function shuffle(items) {
@@ -177,13 +178,14 @@ function home() {
   const modes = element('section', 'modes');
   modes.append(element('h2', '', 'あそびかたを えらぼう'));
   const entries = [
-    ['＋', 'きごう → よみ', 'きごうを みて、よみかたを えらぼう。', () => quiz(false)],
-    ['√', 'よみ → きごう', 'よみかたを みて、きごうを えらぼう。', () => quiz(true)],
-    ['∞', 'めくる たんごちょう', 'カードを めくって、よみかたを たしかめよう。', cards]
+    ['∞', 4, 'めくる たんごちょう', 'カードを めくって、よみかたを たしかめよう。', cards],
+    ['＋', 1, 'きごう → よみ', 'きごうを みて、よみかたを えらぼう。', () => quiz('symbol')],
+    ['√', 2, 'よみ → きごう', 'よみかたを みて、きごうを えらぼう。', () => quiz('reading')],
+    ['＝', 3, 'けいさん', 'けいさんして、こたえを えらぼう。', () => quiz('calculation')]
   ];
-  entries.forEach(([icon, title, description, action], index) => {
+  entries.forEach(([icon, color, title, description, action]) => {
     const mode = button(undefined, 'mode', action);
-    const tile = element('span', 'mode-icon tone-' + (index === 2 ? 4 : index + 1), icon);
+    const tile = element('span', 'mode-icon tone-' + color, icon);
     tile.setAttribute('aria-hidden', 'true');
     const copy = element('span', 'mode-copy');
     copy.append(element('strong', '', title), element('span', '', description));
@@ -225,19 +227,33 @@ function showHanamaru() {
   setTimeout(() => flower.remove(), 950);
 }
 
-function quiz(readingFirst) {
-  const pool = filtered();
-  const questions = shuffle(pool).slice(0, 20);
-  const title = readingFirst ? 'よみ → きごう' : 'きごう → よみ';
+function quiz(mode) {
+  const calculation = mode === 'calculation';
+  const readingFirst = mode === 'reading';
+  const pool = filtered(calculation ? calcQuestions : symbols);
+  const questions = shuffle(pool).slice(0, calculation ? 8 : 20);
+  const title = calculation ? 'けいさん' : readingFirst ? 'よみ → きごう' : 'きごう → よみ';
+  const instruction = calculation ? 'こたえを えらんでね' :
+    readingFirst ? 'きごうを えらんでね' : 'よみかたを えらんでね';
+  if (questions.length === 0) {
+    show(playHeader(title), element('p', 'result tone-0',
+      'この がくねんには もんだいが ないよ。もどって がくねんを えらびなおしてね。'));
+    return;
+  }
   let index = 0;
   let score = 0;
 
   function question() {
-    const correct = questions[index];
+    const item = questions[index];
+    const correct = calculation ? item.answer : item;
+    const options = calculation ? item.choices : optionsFor(item, pool);
     const progress = element('p', 'progress', (index + 1) + 'もんめ ／ ' + questions.length + 'もん');
-    const prompt = element('div', 'prompt ' + tone(correct.level));
-    prompt.append(readingFirst ? element('span', 'reading', correct.reading) : symbolView(correct));
-    const instruction = element('p', 'instruction', readingFirst ? 'きごうを えらんでね' : 'よみかたを えらんでね');
+    const prompt = element('div', 'prompt ' + tone(item.level));
+    if (calculation) {
+      prompt.append(element('span', 'calculation-prompt', item.prompt));
+    } else {
+      prompt.append(readingFirst ? element('span', 'reading', item.reading) : symbolView(item));
+    }
     const answers = element('div', 'answers');
     const feedback = element('p', 'feedback');
     feedback.setAttribute('role', 'status');
@@ -249,27 +265,27 @@ function quiz(readingFirst) {
         const result = element('section', 'result tone-2');
         result.append(element('h2', '', 'おしまい！'),
           element('p', '', questions.length + 'もんちゅう ' + score + 'もん せいかい'));
-        show(playHeader(title), result, button('もういちど', 'primary', () => quiz(readingFirst)));
+        show(playHeader(title), result, button('もういちど', 'primary', () => quiz(mode)));
       }
     });
     next.hidden = true;
     let answered = false;
-    const picks = optionsFor(correct, pool).map(item => {
+    const picks = options.map(option => {
       const pick = button(undefined, 'answer' + (readingFirst ? ' answer-symbol' : ''), () => {
         if (answered) return;
         answered = true;
-        const right = item === correct;
+        const right = option === correct;
         if (right) {
           score++;
           showHanamaru();
         }
         playAnswerSound(right);
-        recordAnswer(right);
-        picks.forEach(({ item: option, pick: control }) => {
+        recordAnswer(right, calculation);
+        picks.forEach(({ option: choice, pick: control }) => {
           control.setAttribute('aria-disabled', 'true');
           control.tabIndex = -1;
-          if (option === correct || option === item) {
-            const isCorrect = option === correct;
+          if (choice === correct || choice === option) {
+            const isCorrect = choice === correct;
             control.classList.add(isCorrect ? 'correct' : 'incorrect');
             control.append(element('span', 'answer-mark', isCorrect ? 'せいかい' : 'はずれ'));
           }
@@ -277,11 +293,12 @@ function quiz(readingFirst) {
         feedback.textContent = right ? 'せいかい！' : 'おしい！ みどりが せいかいだよ。';
         next.hidden = false;
       });
-      pick.append(readingFirst ? symbolView(item) : element('span', '', item.reading));
+      pick.append(readingFirst ? symbolView(option) :
+        element('span', '', calculation ? option : option.reading));
       answers.append(pick);
-      return { item, pick };
+      return { option, pick };
     });
-    show(playHeader(title), progress, prompt, instruction, answers, feedback, next);
+    show(playHeader(title), progress, prompt, element('p', 'instruction', instruction), answers, feedback, next);
     progress.tabIndex = -1;
     progress.focus();
   }

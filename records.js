@@ -15,21 +15,26 @@ function todayInTokyo() {
   return date.year + '-' + date.month + '-' + date.day;
 }
 
-function recordAnswer(right) {
+function recordAnswer(right, calculation) {
   const day = todayInTokyo();
   const tally = sessionRecords[day] ??= { correct: 0, answered: 0 };
   tally.answered++;
   if (right) tally.correct++;
+  if (calculation) {
+    const subtotal = tally.calculation ??= { correct: 0, answered: 0 };
+    subtotal.answered++;
+    if (right) subtotal.correct++;
+  }
   savePreference(recordKey, JSON.stringify(sessionRecords));
 }
 
-function dailyTotals() {
+function dailyTotals(calculationOnly) {
   const totals = {};
 
   function add(records) {
     for (const [day, counts] of Object.entries(records ?? {})) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-      const { correct, answered } = counts ?? {};
+      const { correct, answered } = (calculationOnly ? counts?.calculation : counts) ?? {};
       if (!Number.isSafeInteger(correct) || !Number.isSafeInteger(answered) ||
           correct < 0 || answered < 1 || correct > answered) continue;
       const total = totals[day] ??= { correct: 0, answered: 0 };
@@ -58,6 +63,16 @@ function records() {
   const today = todayInTokyo();
   const [year, month] = today.split('-').map(Number);
   let firstDay = new Date(Date.UTC(year, month - 1, 1));
+  let calculationOnly = false;
+  const description = element('p', 'record-description', 'ぜんぶの がくねんの きろくだよ。');
+  const calculationFilter = button('けいさんだけ', 'secondary', () => {
+    calculationOnly = !calculationOnly;
+    calculationFilter.setAttribute('aria-pressed', String(calculationOnly));
+    paintMonth();
+  });
+  calculationFilter.setAttribute('aria-pressed', 'false');
+  const recordFilters = element('div', 'record-filters');
+  recordFilters.append(description, calculationFilter);
   const panel = element('section', 'calendar-panel tone-0');
   const monthTitle = element('h2', 'calendar-month');
   monthTitle.setAttribute('aria-live', 'polite');
@@ -84,7 +99,7 @@ function records() {
   }
 
   function paintMonth() {
-    const totals = dailyTotals();
+    const totals = dailyTotals(calculationOnly);
     const displayYear = firstDay.getUTCFullYear();
     const displayMonth = firstDay.getUTCMonth() + 1;
     monthTitle.textContent = displayYear + 'ねん ' + displayMonth + 'がつ';
@@ -122,5 +137,5 @@ function records() {
 
   panel.append(toolbar, table, legend);
   paintMonth();
-  show(playHeader('きろく'), element('p', 'record-description', 'ぜんぶの がくねんの きろくだよ。'), panel);
+  show(playHeader('きろく'), recordFilters, panel);
 }
