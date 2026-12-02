@@ -130,6 +130,16 @@ function shuffle(items) {
   return result;
 }
 
+function modeButton(icon, color, title, description, action) {
+  const mode = button(undefined, 'mode', action);
+  const tile = element('span', 'mode-icon tone-' + color, icon);
+  tile.setAttribute('aria-hidden', 'true');
+  const copy = element('span', 'mode-copy');
+  copy.append(element('strong', '', title), element('span', '', description));
+  mode.append(tile, copy);
+  return mode;
+}
+
 function home() {
   const hero = element('header', 'hero');
   const tools = element('div', 'home-tools');
@@ -181,17 +191,10 @@ function home() {
     ['∞', 4, 'めくる たんごちょう', 'カードを めくって、よみかたを たしかめよう。', cards],
     ['＋', 1, 'きごう → よみ', 'きごうを みて、よみかたを えらぼう。', () => quiz('symbol')],
     ['√', 2, 'よみ → きごう', 'よみかたを みて、きごうを えらぼう。', () => quiz('reading')],
-    ['＝', 3, 'けいさん', 'けいさんして、こたえを えらぼう。', () => quiz('calculation')]
+    ['＝', 3, 'けいさん', 'けいさんして、こたえを えらぼう。', calculationLevels],
+    ['α', 4, 'ぐりしゃの よみ', 'きごうと よみかたを あわせよう。', greekQuiz]
   ];
-  entries.forEach(([icon, color, title, description, action]) => {
-    const mode = button(undefined, 'mode', action);
-    const tile = element('span', 'mode-icon tone-' + color, icon);
-    tile.setAttribute('aria-hidden', 'true');
-    const copy = element('span', 'mode-copy');
-    copy.append(element('strong', '', title), element('span', '', description));
-    mode.append(tile, copy);
-    modes.append(mode);
-  });
+  modes.append(...entries.map(entry => modeButton(...entry)));
   show(hero, filters, modes);
 }
 
@@ -199,6 +202,16 @@ function playHeader(title) {
   const header = element('header', 'play-header');
   header.append(button('ホーム', 'secondary', home), element('h1', '', title));
   return header;
+}
+
+function calculationLevels() {
+  const modes = element('section', 'modes');
+  modes.append(
+    element('h2', '', 'れべるを えらぼう'),
+    modeButton('1', 1, 'れべる1', 'ことばを よんで けいさん', () => quiz('calculation')),
+    modeButton('2', 3, 'れべる2', 'しきだけで けいさん', calcLevelTwoQuiz)
+  );
+  show(playHeader('けいさん'), modes);
 }
 
 function optionsFor(correct, pool) {
@@ -231,26 +244,54 @@ function quiz(mode) {
   const calculation = mode === 'calculation';
   const readingFirst = mode === 'reading';
   const pool = filtered(calculation ? calcQuestions : symbols);
-  const questions = shuffle(pool).slice(0, calculation ? 8 : 20);
+  const questions = shuffle(pool).slice(0, calculation ? 8 : 20).map(item => ({
+    item, readingFirst, options: calculation ? item.choices : optionsFor(item, pool)
+  }));
   const title = calculation ? 'けいさん' : readingFirst ? 'よみ → きごう' : 'きごう → よみ';
-  const instruction = calculation ? 'こたえを えらんでね' :
-    readingFirst ? 'きごうを えらんでね' : 'よみかたを えらんでね';
   if (questions.length === 0) {
     show(playHeader(title), element('p', 'result tone-0',
       'この がくねんには もんだいが ないよ。もどって がくねんを えらびなおしてね。'));
     return;
   }
+  playQuiz(title, questions, () => quiz(mode), { calculation });
+}
+
+function greekQuiz() {
+  playQuiz('ぐりしゃの よみ', greekRound(), greekQuiz, { greek: true });
+}
+
+function calcLevelTwoQuiz() {
+  playQuiz('けいさん れべる2', calcLevelTwoRound(), calcLevelTwoQuiz,
+    { calculation: true, formulaOnly: true });
+}
+
+function greekPrompt(item, readingFirst) {
+  const face = element('span', 'greek-prompt');
+  const uppercase = item.symbol === item.symbol.toUpperCase();
+  face.append(
+    readingFirst ? element('span', 'reading', item.reading) : symbolView(item),
+    element('span', 'greek-case', uppercase ? 'おおもじ' : 'こもじ')
+  );
+  return face;
+}
+
+function playQuiz(title, questions, restart, { calculation = false, formulaOnly = false, greek = false } = {}) {
   let index = 0;
   let score = 0;
 
   function question() {
-    const item = questions[index];
+    const { item, options, readingFirst } = questions[index];
     const correct = calculation ? item.answer : item;
-    const options = calculation ? item.choices : optionsFor(item, pool);
+    const instruction = calculation ? 'こたえを えらんでね' :
+      readingFirst ? 'きごうを えらんでね' : 'よみかたを えらんでね';
     const progress = element('p', 'progress', (index + 1) + 'もんめ ／ ' + questions.length + 'もん');
-    const prompt = element('div', 'prompt ' + tone(item.level));
+    const color = greek ? 'tone-4' : formulaOnly ? 'tone-3' : tone(item.level);
+    const prompt = element('div', 'prompt ' + color);
     if (calculation) {
-      prompt.append(element('span', 'calculation-prompt', item.prompt));
+      const promptClass = formulaOnly ? 'calculation-prompt formula' : 'calculation-prompt';
+      prompt.append(element('span', promptClass, item.prompt));
+    } else if (greek) {
+      prompt.append(greekPrompt(item, readingFirst));
     } else {
       prompt.append(readingFirst ? element('span', 'reading', item.reading) : symbolView(item));
     }
@@ -265,7 +306,7 @@ function quiz(mode) {
         const result = element('section', 'result tone-2');
         result.append(element('h2', '', 'おしまい！'),
           element('p', '', questions.length + 'もんちゅう ' + score + 'もん せいかい'));
-        show(playHeader(title), result, button('もういちど', 'primary', () => quiz(mode)));
+        show(playHeader(title), result, button('もういちど', 'primary', restart));
       }
     });
     next.hidden = true;

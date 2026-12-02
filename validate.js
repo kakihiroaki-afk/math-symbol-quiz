@@ -42,6 +42,82 @@ for (const { no, level, prompt, answer, choices } of questions) {
   assert.equal(choices.filter(choice => choice === answer).length, 1, `${label} の正解は1つです`);
 }
 
+// アプリと同じ出題処理を、一定の順序で検証する。
+embedded.shuffle = items => [...items].reverse();
+const run = (file, expression) => vm.runInNewContext(read(file) + '\n' + expression, embedded, { filename: file });
+const greek = run('greek-questions.js', 'GREEK_LETTERS');
+assert.equal(greek.map(item => item.symbol).join(''), 'αβγδεθλμπρσφψωΓΔΣΦΩ');
+assert.equal(new Set(greek.map(item => item.reading)).size, 14);
+for (const item of greek) {
+  assert.match(item.reading, /^[ァ-ヶー]+$/u);
+  const options = embedded.greekOptionsFor(item);
+  assert.equal(options.length, 4);
+  assert.equal(options.filter(choice => choice === item).length, 1);
+  assert.ok(options.every(choice => greek.includes(choice)));
+  assert.equal(new Set(options.map(choice => choice.reading)).size, 4);
+  assert.equal(new Set(options.map(choice => choice.symbol)).size, 4);
+  const glyphs = options.map(choice => choice.symbol);
+  for (const group of ['Φφ', 'Σ∑', 'Δ△', 'ρp', 'ωΩ', 'ΓL', 'θφΦ', 'ρσ', 'μω', 'γλ']) {
+    assert.ok(glyphs.filter(glyph => group.includes(glyph)).length <= 1, '似た字形が同じ選択肢にあります');
+  }
+}
+const greekQuestions = embedded.greekRound();
+assert.equal(greekQuestions.length, 8);
+assert.equal(greekQuestions.filter(question => question.readingFirst).length, 4);
+assert.equal(new Set(greekQuestions.map(question => question.item.reading)).size, 8);
+const isUppercase = item => item.symbol === item.symbol.toUpperCase();
+assert.ok(greekQuestions.some(question => isUppercase(question.item)));
+assert.ok(greekQuestions.some(question => !isUppercase(question.item)));
+
+const levelTwo = run('calc-level2.js', 'CALC_LEVEL_TWO');
+const equations = {
+  addition: [/^(\d+)＋(\d+)＝？$/u, (a, b) => a + b],
+  subtraction: [/^(\d+)−(\d+)＝？$/u, (a, b) => a - b],
+  multiplication: [/^(\d+)×(\d+)＝？$/u, (a, b) => a * b],
+  division: [/^(\d+)÷(\d+)＝？$/u, (a, b) => a / b],
+  ratio: [/^(\d+)：(\d+)＝(\d+)：？$/u, (a, b, c) => b * c / a]
+};
+assert.deepEqual(Object.keys(levelTwo).sort(), [...Object.keys(equations), 'comparison'].sort());
+const categoryByPrompt = new Map();
+for (const [category, group] of Object.entries(levelTwo)) {
+  assert.equal(group.length, 6, `れべる2の ${category} の出題数`);
+  for (const [prompt, answer, choices] of group) {
+    assert.ok(!categoryByPrompt.has(prompt), `れべる2に同じ式があります ${prompt}`);
+    categoryByPrompt.set(prompt, category);
+    assert.equal(choices.length, 4, prompt);
+    assert.equal(new Set(choices).size, 4, prompt);
+    assert.equal(choices.filter(choice => choice === answer).length, 1, prompt);
+    const numbers = Array.from(prompt.matchAll(/\d+/g), match => Number(match[0]));
+    assert.ok(numbers.every(number => number >= 0 && number <= 14), prompt);
+    if (category === 'comparison') {
+      assert.match(prompt, /^\d+ □ \d+$/u);
+      const [a, b] = numbers;
+      assert.notEqual(a, b, prompt);
+      assert.equal(answer, a < b ? '＜' : '＞', prompt);
+      assert.deepEqual(Array.from(choices).sort(), ['＜', '＞', '＝', '＋'].sort(), prompt);
+    } else {
+      const [pattern, calculate] = equations[category];
+      assert.match(prompt, pattern);
+      const result = calculate(...numbers);
+      assert.ok(Number.isInteger(result) && result >= 0 && result <= 14, prompt);
+      assert.equal(answer, String(result), prompt);
+      assert.ok(choices.every(choice => /^(?:0|[1-9]\d?)$/.test(choice) && Number(choice) <= 14), prompt);
+      if (category === 'ratio') assert.ok(numbers.every(number => number > 0) && result > 0, prompt);
+    }
+  }
+}
+assert.equal(categoryByPrompt.size, 36);
+const levelTwoRound = embedded.calcLevelTwoRound();
+assert.equal(levelTwoRound.length, 8);
+assert.equal(new Set(levelTwoRound.map(question => question.item.prompt)).size, 8);
+const countByCategory = {};
+for (const { item } of levelTwoRound) {
+  const category = categoryByPrompt.get(item.prompt);
+  assert.ok(category);
+  countByCategory[category] = (countByCategory[category] ?? 0) + 1;
+}
+assert.deepEqual(Object.values(countByCategory).sort(), [1, 1, 1, 1, 2, 2]);
+
 function relative(resource) {
   assert.match(resource, /^\.\/(?![./])|^\.\/$/, `相対パスが必要です ${resource}`);
   assert.doesNotMatch(resource, /[:\\?#]|(?:^|\/)\.\.(?:\/|$)/);
@@ -51,11 +127,13 @@ function relative(resource) {
 const html = read('index.html');
 const links = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
 links.forEach(relative);
-for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './app.js', './manifest.webmanifest']) {
+for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './calc-level2.js',
+  './greek-questions.js', './app.js', './manifest.webmanifest']) {
   assert.ok(links.includes(required), `${required} の参照がありません`);
 }
-assert.ok(links.indexOf('./symbols.js') < links.indexOf('./app.js'));
-assert.ok(links.indexOf('./calc-questions.js') < links.indexOf('./app.js'));
+for (const data of ['./symbols.js', './calc-questions.js', './calc-level2.js', './greek-questions.js']) {
+  assert.ok(links.indexOf(data) < links.indexOf('./app.js'), `${data} の読み込み順`);
+}
 assert.match(html, /rel="apple-touch-icon"/);
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.start_url, './');
@@ -72,8 +150,9 @@ for (const size of [192, 512]) {
 }
 
 const worker = read('sw.js');
-const assets = vm.runInNewContext(worker + '\nJSON.stringify(ASSETS)', { self: { addEventListener() {} } });
-const cached = JSON.parse(assets);
+const metadata = vm.runInNewContext(worker + '\nJSON.stringify({ CACHE_NAME, ASSETS })', { self: { addEventListener() {} } });
+const { CACHE_NAME: cacheName, ASSETS: cached } = JSON.parse(metadata);
+assert.equal(cacheName, 'math-symbol-quiz-v6');
 cached.forEach(relative);
 for (const resource of [...links, ...cached]) {
   assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
@@ -93,4 +172,4 @@ for (const file of files) {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。記号60件、けいさん33問、相対パス、オフライン用ファイル、外部参照とPDFの有無を確認しました。');
+console.log('検証成功。記号60件、ギリシャ文字19件、けいさん33問・36問、相対パス、v6のオフライン用ファイル、外部参照とPDFの有無を確認しました。');
