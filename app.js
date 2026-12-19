@@ -192,7 +192,8 @@ function home() {
     ['＋', 1, 'きごう → よみ', 'きごうを みて、よみかたを えらぼう。', () => quiz('symbol')],
     ['√', 2, 'よみ → きごう', 'よみかたを みて、きごうを えらぼう。', () => quiz('reading')],
     ['＝', 3, 'けいさん', 'けいさんして、こたえを えらぼう。', calculationLevels],
-    ['α', 4, 'ぐりしゃの よみ', 'きごうと よみかたを あわせよう。', greekQuiz]
+    ['α', 4, 'ぐりしゃの よみ', 'きごうと よみかたを あわせよう。', greekQuiz],
+    ['$', 0, 'おかねの きごう', 'おかねの きごうと くにを おぼえよう。', currencyQuiz]
   ];
   modes.append(...entries.map(entry => modeButton(...entry)));
   show(hero, filters, modes);
@@ -260,6 +261,12 @@ function greekQuiz() {
   playQuiz('ぐりしゃの よみ', greekRound(), greekQuiz, { greek: true });
 }
 
+function currencyQuiz() {
+  const pool = globalThis.CURRENCIES;
+  const questions = shuffle(pool).map(item => ({ item, options: optionsFor(item, pool) }));
+  playQuiz('おかねの きごう', questions, currencyQuiz, { currency: true });
+}
+
 function calcLevelTwoQuiz() {
   playQuiz('けいさん れべる2', calcLevelTwoRound(), calcLevelTwoQuiz,
     { calculation: true, formulaOnly: true });
@@ -275,7 +282,7 @@ function greekPrompt(item, readingFirst) {
   return face;
 }
 
-function playQuiz(title, questions, restart, { calculation = false, formulaOnly = false, greek = false } = {}) {
+function playQuiz(title, questions, restart, { calculation = false, formulaOnly = false, greek = false, currency = false } = {}) {
   let index = 0;
   let score = 0;
 
@@ -285,16 +292,19 @@ function playQuiz(title, questions, restart, { calculation = false, formulaOnly 
     const instruction = calculation ? 'こたえを えらんでね' :
       readingFirst ? 'きごうを えらんでね' : 'よみかたを えらんでね';
     const progress = element('p', 'progress', (index + 1) + 'もんめ ／ ' + questions.length + 'もん');
-    const color = greek ? 'tone-4' : formulaOnly ? 'tone-3' : tone(item.level);
+    const color = currency ? 'tone-0' : greek ? 'tone-4' : formulaOnly ? 'tone-3' : tone(item.level);
     const prompt = element('div', 'prompt ' + color);
     if (calculation) {
       const promptClass = formulaOnly ? 'calculation-prompt formula' : 'calculation-prompt';
       prompt.append(element('span', promptClass, item.prompt));
+    } else if (currency) {
+      prompt.append(element('span', 'currency-symbol', item.symbol));
     } else if (greek) {
       prompt.append(greekPrompt(item, readingFirst));
     } else {
       prompt.append(readingFirst ? element('span', 'reading', item.reading) : symbolView(item));
     }
+    const instructionText = element('p', 'instruction', instruction);
     const answers = element('div', 'answers');
     const feedback = element('p', 'feedback');
     feedback.setAttribute('role', 'status');
@@ -322,6 +332,19 @@ function playQuiz(title, questions, restart, { calculation = false, formulaOnly 
         }
         playAnswerSound(right);
         recordAnswer(right, calculation);
+        next.hidden = false;
+        if (currency) {
+          instructionText.remove();
+          answers.remove();
+          prompt.classList.add('currency-solved');
+          feedback.classList.add('currency-feedback', right ? 'right' : 'wrong');
+          feedback.textContent = (right ? 'せいかい！ ' : 'おしい！ ') +
+            item.symbol + ' は ' + item.reading + (right ? '' : ' だよ');
+          feedback.after(...currencyCards(item));
+          next.focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+          return;
+        }
         picks.forEach(({ option: choice, pick: control }) => {
           control.setAttribute('aria-disabled', 'true');
           control.tabIndex = -1;
@@ -332,14 +355,13 @@ function playQuiz(title, questions, restart, { calculation = false, formulaOnly 
           }
         });
         feedback.textContent = right ? 'せいかい！' : 'おしい！ みどりが せいかいだよ。';
-        next.hidden = false;
       });
       pick.append(readingFirst ? symbolView(option) :
         element('span', '', calculation ? option : option.reading));
       answers.append(pick);
       return { option, pick };
     });
-    show(playHeader(title), progress, prompt, element('p', 'instruction', instruction), answers, feedback, next);
+    show(playHeader(title), progress, prompt, instructionText, answers, feedback, next);
     progress.tabIndex = -1;
     progress.focus();
   }

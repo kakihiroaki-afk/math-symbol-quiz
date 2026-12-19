@@ -296,3 +296,44 @@ main:has(> .progress) > .play-header { margin-bottom: 0; }
   .card-inner { transition: none; }
   .hanamaru-stamp { animation: none; }
 }
+
+.mode-icon.tone-0, .currency-symbol, .currency-feedback {
+  font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic", Meiryo, system-ui, sans-serif;
+}
+.currency-symbol { font-size: clamp(6rem, 22vmin, 11rem); line-height: 1.15; }
+.prompt.currency-solved { flex: 1 0 auto; min-height: 0; max-height: 26vh; padding: 4px; }
+.currency-solved .currency-symbol { font-size: clamp(3.5rem, min(20vw, 11vh), 6rem); }
+.currency-feedback { font-size: clamp(1rem, 4.7vw, 1.6rem); margin: clamp(8px, 1.6vh, 18px) 0; }
+.currency-feedback.right { color: #21673b; }
+.currency-feedback.wrong { color: #a43265; }
+.currency-country, .currency-atlas {
+  border: 2px solid #ddd6e8;
+  border-radius: 20px;
+  margin-bottom: clamp(10px, 2vh, 20px);
+  overflow: hidden;
+}
+.currency-country {
+  background: white;
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(10px, 2.2vh, 22px) 5%;
+  font-weight: 700;
+  font-size: clamp(.85rem, 3.8vw, 1.3rem);
+}
+.currency-country h2 { font-size: clamp(1.45rem, 6.6vw, 2.5rem); }
+.currency-flag { display: block; width: min(100%, 21vh); margin: auto; outline: 1px solid #dedee6; }
+.currency-note { font-size: .9em; color: var(--purple); }
+.currency-atlas { background: #cff0fc; border-color: #a6d6e6; }
+.currency-map { display: block; width: 100%; }
+.currency-atlas + .primary { min-height: clamp(48px, 7vh, 70px); font-size: 1.2rem; }
+@media (min-width: 42rem) and (max-height: 54rem) {
+  .hero { position: relative; padding-block: 12px; }
+  .home-tools { position: absolute; right: 12px; top: 10px; }
+  .hero h1 { margin: 6px 0 0; font-size: 2rem; }
+  .filters { position: relative; margin-block: 10px; }
+  .count { position: absolute; right: 0; top: -36px; margin: 0; }
+  main:has(.currency-solved) { max-width: 78vh; }
+}
+

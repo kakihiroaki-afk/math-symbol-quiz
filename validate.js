@@ -45,6 +45,17 @@ for (const { no, level, prompt, answer, choices } of questions) {
 // アプリと同じ出題処理を、一定の順序で検証する。
 embedded.shuffle = items => [...items].reverse();
 const run = (file, expression) => vm.runInNewContext(read(file) + '\n' + expression, embedded, { filename: file });
+const currencies = run('currency-questions.js', 'CURRENCIES');
+assert.equal(currencies.map(item => item.symbol).join(''), '¥$€£₩₹¢฿₽');
+assert.equal(new Set(currencies.map(item => item.reading)).size, 9);
+assert.equal(new Set(currencies.map(item => item.region)).size, 8);
+for (const item of currencies) {
+  assert.match(item.reading, /^[ぁ-ゖー]+$/u);
+  assert.match(item.country, /^[ぁ-ゖー]+$/u);
+  assert.doesNotMatch(embedded.currencyFlag(item.region), /undefined/);
+  assert.doesNotMatch(embedded.currencyMap(item), /undefined|NaN/);
+}
+
 const greek = run('greek-questions.js', 'GREEK_LETTERS');
 assert.equal(greek.map(item => item.symbol).join(''), 'αβγδεθλμπρσφψωΓΔΣΦΩ');
 assert.equal(new Set(greek.map(item => item.reading)).size, 14);
@@ -128,10 +139,10 @@ const html = read('index.html');
 const links = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
 links.forEach(relative);
 for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './calc-level2.js',
-  './greek-questions.js', './app.js', './manifest.webmanifest']) {
+  './greek-questions.js', './currency-questions.js', './app.js', './manifest.webmanifest']) {
   assert.ok(links.includes(required), `${required} の参照がありません`);
 }
-for (const data of ['./symbols.js', './calc-questions.js', './calc-level2.js', './greek-questions.js']) {
+for (const data of ['./symbols.js', './calc-questions.js', './calc-level2.js', './greek-questions.js', './currency-questions.js']) {
   assert.ok(links.indexOf(data) < links.indexOf('./app.js'), `${data} の読み込み順`);
 }
 assert.match(html, /rel="apple-touch-icon"/);
@@ -152,7 +163,7 @@ for (const size of [192, 512]) {
 const worker = read('sw.js');
 const metadata = vm.runInNewContext(worker + '\nJSON.stringify({ CACHE_NAME, ASSETS })', { self: { addEventListener() {} } });
 const { CACHE_NAME: cacheName, ASSETS: cached } = JSON.parse(metadata);
-assert.equal(cacheName, 'math-symbol-quiz-v6');
+assert.equal(cacheName, 'math-symbol-quiz-v7');
 cached.forEach(relative);
 for (const resource of [...links, ...cached]) {
   assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
@@ -172,4 +183,4 @@ for (const file of files) {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。記号60件、ギリシャ文字19件、けいさん33問・36問、相対パス、v6のオフライン用ファイル、外部参照とPDFの有無を確認しました。');
+console.log('検証成功。記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、相対パス、v7のオフライン用ファイル、外部参照とPDFの有無を確認しました。');
