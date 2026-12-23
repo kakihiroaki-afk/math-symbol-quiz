@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "きごうで あそぼう",
-  "short_name": "きごうあそび",
+  "name": "計算ゲーム",
+  "short_name": "計算ゲーム",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

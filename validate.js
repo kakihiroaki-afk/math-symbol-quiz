@@ -136,6 +136,8 @@ function relative(resource) {
 }
 
 const html = read('index.html');
+assert.match(html, /<title>計算ゲーム<\/title>/);
+assert.match(html, /name="apple-mobile-web-app-title" content="計算ゲーム"/);
 const links = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
 links.forEach(relative);
 for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './calc-level2.js',
@@ -147,6 +149,8 @@ for (const data of ['./symbols.js', './calc-questions.js', './calc-level2.js', '
 }
 assert.match(html, /rel="apple-touch-icon"/);
 const manifest = JSON.parse(read('manifest.webmanifest'));
+assert.equal(manifest.name, '計算ゲーム');
+assert.equal(manifest.short_name, manifest.name);
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.display, 'standalone');
@@ -163,13 +167,13 @@ for (const size of [192, 512]) {
 const worker = read('sw.js');
 const metadata = vm.runInNewContext(worker + '\nJSON.stringify({ CACHE_NAME, ASSETS })', { self: { addEventListener() {} } });
 const { CACHE_NAME: cacheName, ASSETS: cached } = JSON.parse(metadata);
-assert.equal(cacheName, 'math-symbol-quiz-v7');
+assert.equal(cacheName, 'math-symbol-quiz-v8');
 cached.forEach(relative);
 for (const resource of [...links, ...cached]) {
   assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
 }
 const fonts = [...read('styles.css').matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
-for (const required of ['./', './index.html', './symbols.json', ...links, ...fonts, ...manifest.icons.map(icon => icon.src)]) {
+for (const required of ['./', './index.html', './symbols.json', './keisan-map.pdf', ...links, ...fonts, ...manifest.icons.map(icon => icon.src)]) {
   assert.ok(cached.includes(required), `キャッシュ対象に ${required} がありません`);
 }
 assert.match(read('app.js'), /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/' \}\)/);
@@ -178,9 +182,9 @@ const files = fs.readdirSync(__dirname, { recursive: true, withFileTypes: true }
 for (const file of files) {
   if (!file.isFile()) continue;
   const name = path.relative(__dirname, path.join(file.parentPath, file.name));
-  assert.doesNotMatch(name, /\.pdf$/i, 'PDF が含まれています');
+  if (/\.pdf$/i.test(name)) assert.equal(name, 'keisan-map.pdf', '計算マップ以外のPDFが含まれています');
   if (/\.(?:html|css|js)$/i.test(name) && name !== 'validate.js') {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、相対パス、v7のオフライン用ファイル、外部参照とPDFの有無を確認しました。');
+console.log('検証成功。記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、アプリ名、相対パス、計算マップを含むv8のオフライン用ファイル、外部参照の有無を確認しました。');

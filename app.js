@@ -143,6 +143,15 @@ function modeButton(icon, color, title, description, action) {
 function home() {
   const hero = element('header', 'hero');
   const tools = element('div', 'home-tools');
+  const map = element('a', 'map-link tone-2', '計算マップ');
+  map.href = './keisan-map.pdf';
+  map.target = '_blank';
+  map.rel = 'noopener';
+  map.setAttribute('aria-label', '計算マップ（PDFを新しいタブで開く）');
+  map.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+    <path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15"/>
+  </svg>`);
   const sound = button(undefined, 'secondary', () => {
     soundEnabled = !soundEnabled;
     savePreference(soundKey, soundEnabled ? 'on' : 'off');
@@ -155,13 +164,13 @@ function home() {
     sound.setAttribute('aria-pressed', String(soundEnabled));
   }
   paintSound();
-  tools.append(button('きろく', 'secondary', records), sound);
+  tools.append(map, button('きろく', 'secondary', records), sound);
   const decoration = element('div', 'tiles');
   decoration.setAttribute('aria-hidden', 'true');
   ['＋', '√', '∞'].forEach((symbol, index) => {
     decoration.append(element('span', 'tile tone-' + (index + 1), symbol));
   });
-  hero.append(tools, decoration, element('h1', '', 'きごうで あそぼう'),
+  hero.append(tools, decoration, element('h1', '', '計算ゲーム'),
     element('p', '', 'かたちを みて、よみかたを おぼえよう。'));
 
   const filters = element('fieldset', 'filters');
