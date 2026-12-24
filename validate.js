@@ -141,7 +141,7 @@ assert.match(html, /name="apple-mobile-web-app-title" content="計算ゲーム"/
 const links = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
 links.forEach(relative);
 for (const required of ['./styles.css', './symbols.js', './calc-questions.js', './calc-level2.js',
-  './greek-questions.js', './currency-questions.js', './app.js', './manifest.webmanifest']) {
+  './greek-questions.js', './currency-questions.js', './app.js', './kakezan.js', './manifest.webmanifest']) {
   assert.ok(links.includes(required), `${required} の参照がありません`);
 }
 for (const data of ['./symbols.js', './calc-questions.js', './calc-level2.js', './greek-questions.js', './currency-questions.js']) {
@@ -164,10 +164,34 @@ for (const size of [192, 512]) {
   assert.equal(png.readUInt32BE(20), size);
 }
 
+const multiplication = vm.runInNewContext(read('kakezan.js') +
+  '\n({ plateMarkup, multiplicationChoices, multiplicationSet, multiplicationTables })',
+  { shuffle: items => Array.from(items).reverse() });
+for (const tables of multiplication.multiplicationTables) {
+  const rounds = multiplication.multiplicationSet(tables);
+  assert.equal(rounds.length, 5);
+  assert.equal(new Set(rounds.map(q => q.a)).size, 2);
+  assert.equal(new Set(rounds.map(q => q.b)).size, 5);
+  for (const a of tables) {
+    for (let b = 1; b <= 5; b++) {
+      const markup = multiplication.plateMarkup(a, b);
+      const plates = markup.match(/<div class="plate">.*?<\/div>/gs) || [];
+      assert.equal(plates.length, b);
+      for (const plate of plates) assert.equal(plate.match(/class="apple"/g).length, a);
+      assert.equal(markup.match(/class="apple"/g).length, a * b);
+      const choices = multiplication.multiplicationChoices(a, b);
+      assert.equal(choices.length, 4);
+      assert.equal(new Set(choices).size, 4);
+      assert.ok(choices.every(n => Number.isInteger(n) && n >= 0));
+      assert.equal(choices.filter(n => n === a * b).length, 1);
+    }
+  }
+}
+
 const worker = read('sw.js');
 const metadata = vm.runInNewContext(worker + '\nJSON.stringify({ CACHE_NAME, ASSETS })', { self: { addEventListener() {} } });
 const { CACHE_NAME: cacheName, ASSETS: cached } = JSON.parse(metadata);
-assert.equal(cacheName, 'math-symbol-quiz-v8');
+assert.equal(cacheName, 'math-symbol-quiz-v9');
 cached.forEach(relative);
 for (const resource of [...links, ...cached]) {
   assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
@@ -187,4 +211,4 @@ for (const file of files) {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、アプリ名、相対パス、計算マップを含むv8のオフライン用ファイル、外部参照の有無を確認しました。');
+console.log('検証成功。かけざん20問、記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、アプリ名、相対パス、計算マップを含むv9のオフライン用ファイル、外部参照の有無を確認しました。');

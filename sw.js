@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'math-symbol-quiz-';
-const CACHE_NAME = CACHE_PREFIX + 'v8';
+const CACHE_NAME = CACHE_PREFIX + 'v9';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './symbols.json', './symbols.js',
+  './', './index.html', './styles.css', './app.js', './kakezan.js', './symbols.json', './symbols.js',
   './examples.js', './calc-questions.js', './calc-level2.js', './greek-questions.js', './records.js',
   './currency-questions.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './math-symbols.ttf', './math-fullwidth.ttf', './keisan-map.pdf'
