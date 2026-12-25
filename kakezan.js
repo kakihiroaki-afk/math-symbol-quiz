@@ -34,12 +34,6 @@ function plateMarkup(a, count) {
     ${apples}</svg></div>`.repeat(count);
 }
 
-function multiplicationHeader(title) {
-  const header = playHeader(title);
-  header.firstChild.textContent = 'おうち';
-  return header;
-}
-
 function multiplicationLevels() {
   const modes = element('section', 'modes');
   modes.append(element('h2', '', 'れべるを えらぼう'));
@@ -47,7 +41,7 @@ function multiplicationLevels() {
     modes.append(modeButton(String(i + 1), i + 1, 'れべる' + (i + 1),
       tables.join('のだん と ') + 'のだん　×1 から ×5', () => playMultiplication(tables)));
   });
-  show(multiplicationHeader('かけざん'), modes);
+  show(playHeader('かけざん'), modes);
 }
 
 function jumpLine(a, b) {
@@ -90,7 +84,7 @@ function playMultiplication(tables, rounds = multiplicationSet(tables)) {
       const result = element('section', 'result tone-2');
       result.append(element('h2', '', 'おしまい！'),
         element('p', '', rounds.length + 'もんちゅう ' + score + 'もん せいかい'));
-      show(multiplicationHeader('かけざん'), result,
+      show(playHeader('かけざん'), result,
         button('もういちど', 'primary', () => playMultiplication(tables)));
     });
     board.append(element('p', 'round', (index + 1) + 'かいめ ／ ' + rounds.length + 'かい'));
@@ -187,7 +181,7 @@ function playMultiplication(tables, rounds = multiplicationSet(tables)) {
       }
       board.append(plates, equation, answers, feedback, hint, next);
     }
-    show(multiplicationHeader(title), board);
+    show(playHeader(title), board);
     window.scrollTo(0, 0);
   }
   step(1);

@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'math-symbol-quiz-';
-const CACHE_NAME = CACHE_PREFIX + 'v9';
+const CACHE_NAME = CACHE_PREFIX + 'v10';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './kakezan.js', './symbols.json', './symbols.js',
   './examples.js', './calc-questions.js', './calc-level2.js', './greek-questions.js', './records.js',
   './currency-questions.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './math-symbols.ttf', './math-fullwidth.ttf', './keisan-map.pdf'
+  './math-symbols.ttf', './math-fullwidth.ttf', './keisan-map.pdf', './keisan-map.html', './keisan-map-p1.png', './keisan-map-p2.png'
 ];
 
 self.addEventListener('install', event => {

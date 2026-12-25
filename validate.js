@@ -191,13 +191,13 @@ for (const tables of multiplication.multiplicationTables) {
 const worker = read('sw.js');
 const metadata = vm.runInNewContext(worker + '\nJSON.stringify({ CACHE_NAME, ASSETS })', { self: { addEventListener() {} } });
 const { CACHE_NAME: cacheName, ASSETS: cached } = JSON.parse(metadata);
-assert.equal(cacheName, 'math-symbol-quiz-v9');
+assert.equal(cacheName, 'math-symbol-quiz-v10');
 cached.forEach(relative);
 for (const resource of [...links, ...cached]) {
   assert.doesNotMatch(resource, /\.xlsx$/i, 'アプリで使うファイルに xlsx が含まれています');
 }
 const fonts = [...read('styles.css').matchAll(/url\("([^"]+)"\)/g)].map(match => match[1]);
-for (const required of ['./', './index.html', './symbols.json', './keisan-map.pdf', ...links, ...fonts, ...manifest.icons.map(icon => icon.src)]) {
+for (const required of ['./', './index.html', './symbols.json', './keisan-map.pdf', './keisan-map.html', './keisan-map-p1.png', './keisan-map-p2.png', ...links, ...fonts, ...manifest.icons.map(icon => icon.src)]) {
   assert.ok(cached.includes(required), `キャッシュ対象に ${required} がありません`);
 }
 assert.match(read('app.js'), /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/' \}\)/);
@@ -211,4 +211,4 @@ for (const file of files) {
     assert.doesNotMatch(read(name), /(?:https?:\/\/|["'`(]\s*\/\/)[^\s"'<>]+|\bcdn\.|unpkg\.com|jsdelivr|googleapis|cloudflare|typekit|fonts\.gstatic/i, `${name} に外部参照があります`);
   }
 }
-console.log('検証成功。かけざん20問、記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、アプリ名、相対パス、計算マップを含むv9のオフライン用ファイル、外部参照の有無を確認しました。');
+console.log('検証成功。かけざん20問、記号60件、ギリシャ文字19件、通貨9件、けいさん33問・36問、アプリ名、相対パス、計算マップを含むv10のオフライン用ファイル、外部参照の有無を確認しました。');
